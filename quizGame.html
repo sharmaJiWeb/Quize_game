@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Quiz Game</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+  font-family: 'Arial', sans-serif;
+  background: linear-gradient(135deg, #72edf2, #5151e5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  overflow: hidden;
+}
+
+.quiz-container {
+  background: #fff;
+  border-radius: 15px;
+  padding: 30px;
+  box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+  width: 400px;
+  max-width: 95%;
+  text-align: center;
+  position: relative;
+}
+
+h1 {
+  margin-bottom: 20px;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 10px;
+  background: #eee;
+  border-radius: 5px;
+  margin-bottom: 15px;
+  overflow: hidden;
+}
+
+#progress {
+  height: 100%;
+  background: #5151e5;
+  width: 0%;
+  transition: width 0.5s;
+}
+
+#timer {
+  font-weight: bold;
+  color: #ff4c4c;
+  margin-bottom: 15px;
+}
+
+button {
+  padding: 10px 20px;
+  margin: 10px 5px;
+  border: none;
+  border-radius: 8px;
+  background: #5151e5;
+  color: white;
+  cursor: pointer;
+  font-size: 16px;
+  transition: 0.3s;
+}
+
+button:hover {
+  transform: scale(1.1);
+}
+
+button.correct {
+  background-color: #28a745 !important;
+}
+
+button.wrong {
+  background-color: #dc3545 !important;
+}
+
+.hide {
+  display: none;
+}
+
+#message {
+  font-size: 18px;
+  margin: 15px 0;
+  font-weight: bold;
+}
+
+canvas#confetti {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <h1>Quiz Game</h1>
+    <div id="question-container">
+      <div class="progress-bar">
+        <div id="progress" style="width:0%"></div>
+      </div>
+      <div id="timer">Time Left: <span id="time">15</span>s</div>
+      <div id="question">Question text will appear here</div>
+      <div id="options"></div>
+    </div>
+
+    <div id="result" class="hide">
+      <h2>Your Score: <span id="score">0</span> / <span id="totalScore"></span></h2>
+      <div id="message"></div>
+      <button id="restart-btn">Play Again</button>
+    </div>
+  </div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti"></canvas>
+
+  <script>
+
+    // Quiz Questions
+const quizData = [
+  { question: "What is the capital of India?", options: ["Mumbai", "New Delhi", "Kolkata", "Chennai"], answer: "New Delhi" },
+  { question: "Which language is used for web apps?", options: ["Python", "C++", "JavaScript", "Java"], answer: "JavaScript" },
+  { question: "What does HTML stand for?", options: ["Hyper Text Markup Language", "Home Tool Markup Language", "High Text Machine Language", "Hyperlinks Text Mark Language"], answer: "Hyper Text Markup Language" },
+  { question: "CSS stands for?", options: ["Cascading Style Sheets", "Creative Style Sheets", "Colorful Style Sheets", "Computer Style Sheets"], answer: "Cascading Style Sheets" },
+  { question: "Which one is a JavaScript framework?", options: ["React", "Laravel", "Django", "Bootstrap"], answer: "React" }
+];
+
+// DOM Elements
+const questionEl = document.getElementById('question');
+const optionsEl = document.getElementById('options');
+const resultEl = document.getElementById('result');
+const scoreEl = document.getElementById('score');
+const totalScoreEl = document.getElementById('totalScore');
+const restartBtn = document.getElementById('restart-btn');
+const timeEl = document.getElementById('time');
+const progressBar = document.getElementById('progress');
+const messageEl = document.getElementById('message');
+
+let currentQuestion = 0;
+let score = 0;
+let timer;
+let timeLeft = 15;
+
+totalScoreEl.innerText = quizData.length;
+
+function startQuiz() {
+  currentQuestion = 0;
+  score = 0;
+  messageEl.innerText = "";
+  showQuestion();
+  resultEl.classList.add('hide');
+  document.getElementById('question-container').classList.remove('hide');
+}
+
+function showQuestion() {
+  resetState();
+  const q = quizData[currentQuestion];
+  questionEl.innerText = q.question;
+  progressBar.style.width = `${(currentQuestion / quizData.length) * 100}%`;
+
+  q.options.forEach(option => {
+    const button = document.createElement('button');
+    button.innerText = option;
+    button.addEventListener('click', selectAnswer);
+    optionsEl.appendChild(button);
+  });
+
+  startTimer();
+}
+
+function resetState() {
+  clearInterval(timer);
+  timeLeft = 15;
+  timeEl.innerText = timeLeft;
+  optionsEl.innerHTML = "";
+}
+
+function startTimer() {
+  timer = setInterval(() => {
+    timeLeft--;
+    timeEl.innerText = timeLeft;
+    if(timeLeft <= 0){
+      clearInterval(timer);
+      Array.from(optionsEl.children).forEach(btn => {
+        if(btn.innerText === quizData[currentQuestion].answer){
+          btn.classList.add('correct');
+        }
+        btn.disabled = true;
+      });
+      setTimeout(nextQuestion, 1000);
+    }
+  }, 1000);
+}
+
+function selectAnswer(e) {
+  clearInterval(timer);
+  const selected = e.target.innerText;
+  const correct = quizData[currentQuestion].answer;
+
+  if(selected === correct){
+    e.target.classList.add('correct');
+    score++;
+  } else {
+    e.target.classList.add('wrong');
+    Array.from(optionsEl.children).forEach(btn => {
+      if(btn.innerText === correct){
+        btn.classList.add('correct');
+      }
+    });
+  }
+
+  Array.from(optionsEl.children).forEach(btn => btn.disabled = true);
+
+  setTimeout(nextQuestion, 1000);
+}
+
+function nextQuestion() {
+  currentQuestion++;
+  if(currentQuestion < quizData.length){
+    showQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  document.getElementById('question-container').classList.add('hide');
+  resultEl.classList.remove('hide');
+  scoreEl.innerText = score;
+
+  // Message & Confetti
+  if(score === quizData.length){
+    messageEl.innerText = "🎉 Perfect Score! Amazing! 🎉";
+    launchConfetti();
+  } else if(score >= quizData.length/2){
+    messageEl.innerText = "🙂 Good Job! Try again to get perfect score!";
+  } else {
+    messageEl.innerText = "😔 Better Luck Next Time!";
+  }
+}
+
+// Restart
+restartBtn.addEventListener('click', () => {
+  stopConfetti();
+  startQuiz();
+});
+
+// Initialize
+startQuiz();
+
+/* -------------------- Confetti Animation -------------------- */
+const confettiCanvas = document.getElementById('confetti');
+confettiCanvas.width = window.innerWidth;
+confettiCanvas.height = window.innerHeight;
+const ctx = confettiCanvas.getContext('2d');
+
+let confettiParticles = [];
+
+function random(min, max){ return Math.random()*(max-min)+min; }
+
+function ConfettiParticle(){
+  this.x = random(0, confettiCanvas.width);
+  this.y = random(-confettiCanvas.height,0);
+  this.radius = random(5,10);
+  this.color = `hsl(${random(0,360)},100%,50%)`;
+  this.speed = random(2,5);
+  this.angle = random(0,2*Math.PI);
+}
+
+function drawConfetti(){
+  ctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+  confettiParticles.forEach(p=>{
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, 2*Math.PI);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+    p.y += p.speed;
+    if(p.y > confettiCanvas.height){
+      p.y = -10;
+      p.x = random(0, confettiCanvas.width);
+    }
+  });
+}
+
+let confettiInterval;
+function launchConfetti(){
+  confettiParticles = [];
+  for(let i=0;i<150;i++){
+    confettiParticles.push(new ConfettiParticle());
+  }
+  confettiInterval = setInterval(drawConfetti,16);
+}
+
+function stopConfetti(){
+  clearInterval(confettiInterval);
+  ctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+}
+  </script>
+</body>
+</html>
